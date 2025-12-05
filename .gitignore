@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Builds / installers
+dist/
+out/
+*.dmg
+*.exe
+*.msi
+*.AppImage
+*.snap
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# System / editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Electron cache
+.cache/
