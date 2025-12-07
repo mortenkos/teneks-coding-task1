@@ -23,14 +23,25 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "target": ["dmg"]
+      "target": [
+        "dmg"
+      ]
     },
     "win": {
-      "target": ["nsis"]
-    }
+      "target": [
+        "nsis"
+      ]
+    },
+    "asarUnpack": [
+      "**/node_modules/active-win/**/*"
+    ],
+    "npmRebuild": false
   },
   "devDependencies": {
     "electron": "^29.3.2",
     "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "active-win": "^8.1.0"
   }
 }

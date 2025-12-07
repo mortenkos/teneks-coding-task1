@@ -1,12 +1,14 @@
 const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('path');
+const MeetingDetector = require('./src/detection/MeetingDetector');
 
 let mainWindow = null;
+let detector = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
-    width: 720,
-    height: 74,
+    width: 740,
+    height: 115,
     frame: false,
     transparent: true,
     resizable: false,
@@ -26,8 +28,25 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
   mainWindow.on('closed', () => {
+    if (detector) {
+      detector.stop();
+    }
     mainWindow = null;
   });
+  
+  detector = new MeetingDetector();
+  
+  detector.onMeetingStart((platform) => {
+    console.log(`Auto-starting timer for ${platform} meeting`);
+    mainWindow.webContents.send('meeting-detected', platform);
+  });
+  
+  detector.onMeetingEnd(() => {
+    console.log('Auto-stopping timer - meeting ended');
+    mainWindow.webContents.send('meeting-ended');
+  });
+  
+  detector.start();
 }
 
 app.whenReady().then(() => {
@@ -42,11 +61,17 @@ app.whenReady().then(() => {
 });
 
 app.on('window-all-closed', () => {
+  if (detector) {
+    detector.stop();
+  }
   if (process.platform !== 'darwin') {
     app.quit();
   }
 });
 
 ipcMain.on('app-close', () => {
+  if (detector) {
+    detector.stop();
+  }
   app.quit();
 });
