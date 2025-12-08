@@ -1,9 +1,11 @@
 const { app, BrowserWindow, ipcMain, Menu } = require('electron');
 const path = require('path');
 const MeetingDetector = require('./src/detection/MeetingDetector');
+const MicDetector = require('./src/detection/MicDetector');
 
 let mainWindow = null;
 let detector = null;
+let micDetector = null;
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -33,20 +35,27 @@ function createWindow() {
     }
     mainWindow = null;
   });
-  
+
   detector = new MeetingDetector();
-  
+
   detector.onMeetingStart((platform) => {
     console.log(`Auto-starting timer for ${platform} meeting`);
     mainWindow.webContents.send('meeting-detected', platform);
   });
-  
+
   detector.onMeetingEnd(() => {
     console.log('Auto-stopping timer - meeting ended');
     mainWindow.webContents.send('meeting-ended');
   });
-  
+
   detector.start();
+
+  micDetector = new MicDetector();
+  micDetector.onMicChange((inUse, apps) => {
+    console.log(`Mic ${inUse ? 'activated' : 'deactivated'}:`, apps);
+    detector.setMicStatus(inUse);
+  });
+  micDetector.start();
 }
 
 app.whenReady().then(() => {
@@ -64,6 +73,9 @@ app.on('window-all-closed', () => {
   if (detector) {
     detector.stop();
   }
+  if (micDetector) {
+    micDetector.stop();
+  }
   if (process.platform !== 'darwin') {
     app.quit();
   }
@@ -73,5 +85,9 @@ ipcMain.on('app-close', () => {
   if (detector) {
     detector.stop();
   }
+  if (micDetector) {
+    micDetector.stop();
+  }
   app.quit();
 });
+

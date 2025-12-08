@@ -12,15 +12,20 @@ class MeetingDetector {
     this.onStartCallback = null;
     this.onEndCallback = null;
     this.failureCount = 0;
-    
-    const BROWSER_PROCESSES = ['chrome.exe', 'msedge.exe', 'firefox.exe', 'opera.exe', 'brave.exe'];
+
+    this.micActive = false;
+    this.onMicStatusCallback = null;
+    this.requireMicForMeeting = true; // Set to false to use app-only detection
+
+    const BROWSER_PROCESSES = ['chrome.exe', 'msedge.exe', 'microsoft edge', 'firefox.exe', 'opera.exe', 'brave.exe'];
     this.rules = {
       zoom: {
         processNames: ['zoom.exe', 'cpthost.exe'],
         windowTitlePatterns: [
-          /zoom meeting/i,
-          /zoom webinar/i,
-          /zoom - free account/i
+          /^Zoom Meeting$/i,
+          /Zoom Meeting ID:/i,
+          /Zoom \| participant/i,
+          /zoom webinar/i
         ]
       },
       zoomBrowser: {
@@ -55,10 +60,10 @@ class MeetingDetector {
       googleMeet: {
         processNames: BROWSER_PROCESSES,
         windowTitlePatterns: [
-          /^Meet - [a-z]{3}-[a-z]{4}-[a-z]{3}/i,
+          /^Meet - [a-z]{3}-[a-z]{4}-[a-z]{3}/i,  // "Meet - swv-yhgf-unb"
           /meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i,
           /\| Google Meet$/i,
-          /\d+ participant/i,
+          /^Meet -.*participant/i,
           /presenting to everyone/i
         ]
       }
@@ -102,19 +107,21 @@ class MeetingDetector {
     } catch (error) {
       this.failureCount++;
       console.error(`Detection error (${this.failureCount} failures):`, error);
-      
+
       if (this.failureCount > 10) {
         console.warn('Detection experiencing persistent errors. Check active-window compatibility.');
       }
-      
+
       return { detected: false };
     }
   }
 
   async poll() {
     const result = await this.detect();
+    const appDetected = result.detected;
+    const meetingActive = this.isMeetingActive(appDetected);
 
-    if (result.detected) {
+    if (meetingActive) {
       this.consecutiveDetections++;
       this.consecutiveNonDetections = 0;
       this.failureCount = 0;
@@ -122,7 +129,8 @@ class MeetingDetector {
       if (this.consecutiveDetections >= 1 && !this.inMeeting) {
         this.inMeeting = true;
         this.currentPlatform = result.platform;
-        console.log(`Meeting detected: ${result.platform} - "${result.windowTitle}"`);
+        const micInfo = this.requireMicForMeeting ? ' (mic active)' : '';
+        console.log(`Meeting detected: ${result.platform} - "${result.windowTitle}"${micInfo}`);
 
         if (this.onStartCallback) {
           this.onStartCallback(result.platform);
@@ -197,8 +205,35 @@ class MeetingDetector {
       isDetecting: this.isDetecting,
       inMeeting: this.inMeeting,
       currentPlatform: this.currentPlatform,
-      consecutiveDetections: this.consecutiveDetections
+      consecutiveDetections: this.consecutiveDetections,
+      micActive: this.micActive,
+      requireMicForMeeting: this.requireMicForMeeting
     };
+  }
+
+  setMicStatus(isActive) {
+    this.micActive = isActive;
+    if (this.onMicStatusCallback) {
+      this.onMicStatusCallback(isActive);
+    }
+  }
+
+  onMicStatusChange(callback) {
+    this.onMicStatusCallback = callback;
+  }
+
+  setRequireMic(require) {
+    this.requireMicForMeeting = require;
+  }
+
+  isMeetingActive(appDetected) {
+    if (!appDetected) {
+      return false;
+    }
+    if (!this.requireMicForMeeting) {
+      return true;
+    }
+    return this.micActive;
   }
 }
 

@@ -1,5 +1,23 @@
 # Proovitöö Kokkuvõte
 
+## Viimased uuendused (08.12.2025)
+
+**Mikrofoni tuvastamine:**
+- Lisatud `MicDetector.js` - tuvastab Windowsi registri kaudu, kas mõni rakendus kasutab mikrofoni
+- Koosolek käivitub ainult kui: rakenduse aken aktiivne **JA** mikrofon kasutusel
+- Eelis: eristab "koosolekuga liitumist" vs "lihtsalt rakenduse avamist"
+
+**Edge brauseri tugi parandatud:**
+- Edge protsessi nimi on `Microsoft Edge` (mitte `msedge.exe`)
+- Lisatud `'microsoft edge'` brauserite nimekirja
+
+**Failid:**
+- `src/detection/MicDetector.js` (uus) - mikrofoni tuvastamine Windows registri kaudu
+- `main.js` - MicDetector integratsioon
+- `MeetingDetector.js` - mic + app kombineeritud loogika
+
+---
+
 ## Mis sai tehtud
 
 **Auto-start/stop funktsioon töötab:**
